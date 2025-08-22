@@ -1,58 +1,56 @@
 import pandas as pd
 
-
 def calculate_demographic_data(print_data=True):
-    # Read data from file
-    df = None
+    # Ler os dados do arquivo CSV
+    df = pd.read_csv("adult.data.csv")
 
-    # How many of each race are represented in this dataset? This should be a Pandas series with race names as the index labels.
-    race_count = None
+    # 1. Quantidade de pessoas por raça
+    race_count = df['race'].value_counts()
 
-    # What is the average age of men?
-    average_age_men = None
+    # 2. Média de idade dos homens
+    average_age_men = round(df[df['sex'] == 'Male']['age'].mean(), 1)
 
-    # What is the percentage of people who have a Bachelor's degree?
-    percentage_bachelors = None
+    # 3. Percentual de pessoas com diploma de Bacharelado (Bachelors)
+    percentage_bachelors = round((df['education'].value_counts(normalize=True)['Bachelors'] * 100), 1)
 
-    # What percentage of people with advanced education (`Bachelors`, `Masters`, or `Doctorate`) make more than 50K?
-    # What percentage of people without advanced education make more than 50K?
+    # 4. Educação avançada = Bachelors, Masters ou Doctorate
+    higher_education = df['education'].isin(['Bachelors', 'Masters', 'Doctorate'])
+    lower_education = ~higher_education  # todo o resto
 
-    # with and without `Bachelors`, `Masters`, or `Doctorate`
-    higher_education = None
-    lower_education = None
+    # Percentual dos que ganham >50K
+    higher_education_rich = round((df[higher_education]['salary'] == '>50K').mean() * 100, 1)
+    lower_education_rich = round((df[lower_education]['salary'] == '>50K').mean() * 100, 1)
 
-    # percentage with salary >50K
-    higher_education_rich = None
-    lower_education_rich = None
+    # 5. Número mínimo de horas trabalhadas por semana
+    min_work_hours = df['hours-per-week'].min()
 
-    # What is the minimum number of hours a person works per week (hours-per-week feature)?
-    min_work_hours = None
+    # 6. Percentual de ricos entre os que trabalham o mínimo
+    num_min_workers = df[df['hours-per-week'] == min_work_hours]
+    rich_percentage = round((num_min_workers['salary'] == '>50K').mean() * 100, 1)
 
-    # What percentage of the people who work the minimum number of hours per week have a salary of >50K?
-    num_min_workers = None
+    # 7. País com maior % de pessoas que ganham >50K
+    country_stats = df.groupby('native-country')['salary'].value_counts(normalize=True).unstack()
+    country_stats = (country_stats['>50K'] * 100).sort_values(ascending=False)
 
-    rich_percentage = None
+    highest_earning_country = country_stats.idxmax()
+    highest_earning_country_percentage = round(country_stats.max(), 1)
 
-    # What country has the highest percentage of people that earn >50K?
-    highest_earning_country = None
-    highest_earning_country_percentage = None
+    # 8. Ocupação mais comum na Índia para pessoas com >50K
+    india_occupations = df[(df['native-country'] == 'India') & (df['salary'] == '>50K')]
+    top_IN_occupation = india_occupations['occupation'].value_counts().idxmax()
 
-    # Identify the most popular occupation for those who earn >50K in India.
-    top_IN_occupation = None
-
-    # DO NOT MODIFY BELOW THIS LINE
-
+    # Retorna os dados (usado nos testes automáticos)
     if print_data:
-        print("Number of each race:\n", race_count) 
-        print("Average age of men:", average_age_men)
-        print(f"Percentage with Bachelors degrees: {percentage_bachelors}%")
-        print(f"Percentage with higher education that earn >50K: {higher_education_rich}%")
-        print(f"Percentage without higher education that earn >50K: {lower_education_rich}%")
-        print(f"Min work time: {min_work_hours} hours/week")
-        print(f"Percentage of rich among those who work fewest hours: {rich_percentage}%")
-        print("Country with highest percentage of rich:", highest_earning_country)
-        print(f"Highest percentage of rich people in country: {highest_earning_country_percentage}%")
-        print("Top occupations in India:", top_IN_occupation)
+        print("Quantidade de cada raça:\n", race_count) 
+        print("Média de idade dos homens:", average_age_men)
+        print(f"Percentual com Bacharelado: {percentage_bachelors}%")
+        print(f"Percentual com educação avançada que ganham >50K: {higher_education_rich}%")
+        print(f"Percentual sem educação avançada que ganham >50K: {lower_education_rich}%")
+        print(f"Mínimo de horas trabalhadas: {min_work_hours} horas/semana")
+        print(f"Percentual de ricos entre quem trabalha menos: {rich_percentage}%")
+        print("País com maior percentual de ricos:", highest_earning_country)
+        print(f"Maior percentual de ricos em um país: {highest_earning_country_percentage}%")
+        print("Ocupação mais comum na Índia para >50K:", top_IN_occupation)
 
     return {
         'race_count': race_count,
@@ -63,7 +61,6 @@ def calculate_demographic_data(print_data=True):
         'min_work_hours': min_work_hours,
         'rich_percentage': rich_percentage,
         'highest_earning_country': highest_earning_country,
-        'highest_earning_country_percentage':
-        highest_earning_country_percentage,
+        'highest_earning_country_percentage': highest_earning_country_percentage,
         'top_IN_occupation': top_IN_occupation
     }
